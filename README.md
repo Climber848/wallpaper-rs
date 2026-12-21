@@ -1,51 +1,185 @@
-# 哲风本地壁纸（wallpaper-rs）
+<div align="center">
 
-纯 Rust 原生 Windows 11 桌面动态壁纸与图标整理软件。零外部运行时依赖（无需 Electron / Chromium / mpv / ffmpeg），安装包仅 **~7.7 MB**。
+<img src="assets/app.png" alt="AuraPaper Logo" width="112" />
 
-## 核心特性
-- **4K 动态视频 & 静态图片壁纸**：基于 Windows 原生 Media Foundation (`IMFMediaEngine`) 硬件解码挂载桌面 `WorkerW`（兼容 Windows 11 24H2 / 25H2 / 26H2），支持无缝循环、静音/音量、倍速、缩放模式（填充 / 适应 / 拉伸）、多屏选择、前台全屏自动暂停与锁屏暂停。
-- **稳定性自愈**：`explorer.exe` 重启自愈、切静态壁纸重建 `WorkerW` 自动重建宿主窗口、显示器热插拔/分辨率/DPI 自动重定位、单实例互斥锁唤醒。
-- **免费在线壁纸广场**：内置 **Bing 每日壁纸（4K UHD）** 与 **Wallhaven 4K 广场**（原生 WinHTTP + HTTP/2 多路复用 + 并发限流 + 代际取消 + 退避重试 + 100MB 磁盘缓存自动淘汰）。
-- **macOS 风格左侧图标整理 Dock**：自动扫描桌面与公共桌面，提取高清透明系统图标，支持悬停放大、搜索、分类筛选、置顶、自动热刷新、鼠标离开 `280ms` 自动缩回（非对称滞回热区防闪烁）、一键隐藏/恢复原生桌面图标。
-- **三层防丢桌面图标保护**：正常退出恢复、Panic 崩溃钩子恢复、内核级 `--watchdog <pid>` 守护子进程（0% CPU，防任务管理器强杀）。
+# AuraPaper (`wallpaper-rs`)
 
-## 工程结构
-```text
-wallpaper-rs/
-├── Cargo.toml
-├── build.rs              # 调用 windres 嵌入多尺寸应用图标
-├── installer.iss         # Inno Setup 6 安装包打包脚本
-├── assets/               # app.ico / app.png / app.rc
-└── src/
-    ├── main.rs           # 入口、单实例锁、Panic 钩子、--watchdog 分流
-    ├── config.rs         # 全局常量、数据模型与 JSON 持久化
-    ├── desktop.rs        # Win32 WorkerW、多屏枚举、全屏/锁屏检测、单实例锁
-    ├── player.rs         # Media Foundation 动态视频播放线程与看门狗
-    ├── plaza.rs          # WinHTTP HTTP/2 在线壁纸广场与缓存淘汰
-    ├── library.rs        # 本地目录扫描、缩略图缓存、WebP 转码
-    ├── dock.rs           # 桌面图标扫描、真实图标提取、显隐控制、守护进程
-    ├── tray.rs           # 原生 Win32 系统托盘图标与右键菜单
-    └── ui/
-        ├── mod.rs        # 主状态编排、后台事件轮询、顶栏与底栏
-        ├── theme.rs      # 配色、字体、矢量图标与通用设置控件
-        ├── layout.rs     # 自适应卡片网格与 Cover 等比裁剪 UV 计算
-        ├── gallery.rs    # 本地壁纸库画廊页面
-        ├── plaza.rs      # 在线壁纸广场页面
-        ├── settings.rs   # 偏好设置页面
-        └── dock.rs       # 左侧 macOS 风格图标整理 Dock 视口
+**A lightweight, native Rust 4K live wallpaper engine & macOS-style desktop icon dock for Windows 11.**
+
+Zero Electron. Zero Chromium. Zero FFmpeg/mpv. Just a **~7.7 MB** native installer.
+
+<p>
+  <a href="README.md"><strong>English</strong></a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/version-0.2.6-40A9FF?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
+  <img src="https://img.shields.io/badge/Installer-~7.7%20MB-2ECC71?style=flat-square" alt="Installer Size" />
+  <img src="https://img.shields.io/badge/License-MIT-7265FF?style=flat-square" alt="License" />
+</p>
+
+</div>
+
+---
+
+## ✨ Features
+
+- **Native 4K Video & Image Wallpapers**
+  - Hardware-decoded dynamic video playback via Windows **Media Foundation (`IMFMediaEngine`)** attached behind desktop icons (`WorkerW`), supporting Windows 11 24H2 / 25H2 / 26H2.
+  - Seamless looping, mute/volume, playback speed (`0.5×` – `2.0×`), scaling modes (`Fill` / `Fit` / `Stretch`), multi-monitor targeting, and automatic **WebP → PNG** transcoding for static wallpapers.
+- **Smart Resource Saving & Self-Healing**
+  - Auto-pause during fullscreen games/videos and on workstation lock (`Win+L`).
+  - Automatic recovery after `explorer.exe` restarts or `SPI_SETDESKWALLPAPER` desktop layer rebuilds.
+  - Automatic repositioning on monitor hot-plug, resolution, or DPI scaling changes.
+- **Free Online Wallpaper Plaza**
+  - Built-in, API-key-free sources: **Bing Daily Wallpaper (4K UHD)** and **Wallhaven 4K** (search, categories, sorting, pagination).
+  - Native **WinHTTP** client with automatic system proxy support, **HTTP/2 multiplexing**, bounded concurrency (4 workers), generation-based cancellation, retry with small-thumbnail fallback, and a self-pruning `100 MB` disk cache.
+- **macOS-Style Left Desktop Icon Dock**
+  - Automatically mirrors your user & public desktop shortcuts, folders, and files with real high-DPI transparent shell icons.
+  - Smooth hover magnification, live search, category filters, pinned favorites, auto-watch hot refresh (`3s`), quick `This PC` & `Recycle Bin` access, and **one-click hide/restore native Windows desktop icons**.
+  - **True macOS auto-hide**: retracts to a slim glowing edge bar `280ms` after the cursor leaves, using global `GetCursorPos` + asymmetric hysteresis hit-zones to eliminate hover flicker.
+- **3-Layer Desktop Icon Safety Net**
+  - Normal exit restore, panic-hook restore, and a **0% CPU kernel-wait watchdog process (`--watchdog <pid>`)** that restores native Windows desktop icons even if the app is force-killed from Task Manager.
+- **System Integration**
+  - Native Win32 system tray icon & menu, single-instance lock with existing-window focus handoff, optional launch on Windows startup, auto-rotation timer, and crisp unified vector icons across the UI.
+
+---
+
+## 🏗️ Architecture
+
+AuraPaper uses a **non-blocking, message-driven multi-threaded architecture**. The `egui` UI thread never performs blocking I/O (video decoding, HTTP requests, thumbnail generation, or shell icon extraction).
+
+```mermaid
+flowchart TB
+    Main["main.rs\nSingle-Instance Lock · Panic Hook · --watchdog Dispatch"]
+    UI["src/ui/* (eframe / egui)\nGallery · Plaza · Settings · Left Dock"]
+
+    subgraph Workers["Background Threads (std::sync::mpsc)"]
+        Player["player.rs\nWin32 Host Window + Media Foundation"]
+        Tray["tray.rs\nWin32 System Tray & Menu"]
+        Plaza["plaza.rs\nWinHTTP HTTP/2 · 4-Worker Queue · Cancel Gen"]
+        Lib["library.rs / dock.rs\nThumbnails & Shell Icon Extraction"]
+    end
+
+    subgraph Win11["Windows 10 / 11 OS Layer"]
+        WorkerW["Progman / WorkerW\nDesktop Wallpaper Layer"]
+        SPI["SystemParametersInfoW\nStatic Wallpaper & DPI Work Area"]
+        Shell["Windows Shell API\nIShellItemImageFactory · ShellExecuteW"]
+        WinHTTP["WinHTTP\nSystem Proxy · TLS · HTTP/2"]
+    end
+
+    Main --> UI
+    UI <-->|"PlayerCommand / PlayerEvent"| Player
+    UI <-->|"TrayCommand"| Tray
+    UI <-->|"PlazaEvent + AtomicU64"| Plaza
+    UI <-->|"mpsc results"| Lib
+
+    Player --> WorkerW
+    UI --> SPI
+    Lib --> Shell
+    Plaza --> WinHTTP
 ```
 
-## 构建与打包
-```powershell
-# 编译 Release
-cargo build --release
+---
 
-# 运行全部测试
+## 📁 Project Structure
+
+```text
+wallpaper-rs/
+├── Cargo.toml            # Dependencies & release optimization (thin LTO, strip)
+├── build.rs              # Embeds multi-size app icon via windres
+├── installer.iss         # Inno Setup 6 installer script
+├── assets/               # app.ico, app.png, app.rc
+└── src/
+    ├── main.rs           # Entry point, single-instance lock, panic hook, watchdog
+    ├── config.rs         # Constants, enums, data models, JSON persistence
+    ├── desktop.rs        # WorkerW lookup, multi-monitor, fullscreen/lock detection
+    ├── player.rs         # Media Foundation engine, generation isolation, watchdog
+    ├── plaza.rs          # WinHTTP HTTP/2 client, Bing/Wallhaven API, LRU disk cache
+    ├── library.rs        # Recursive media scan, 720px thumbs, WebP->PNG cache
+    ├── dock.rs           # Desktop scan, icon extraction, icon toggle, exit watchdog
+    ├── tray.rs           # Native Win32 system tray icon & context menu
+    └── ui/
+        ├── mod.rs        # App state orchestration, event polling, top/bottom bars
+        ├── theme.rs      # Palette, Chinese font loader, vector icons, widgets
+        ├── layout.rs     # Responsive grid metrics & Cover-crop UV math
+        ├── gallery.rs    # Local wallpaper gallery view
+        ├── plaza.rs      # Online wallpaper plaza view
+        ├── settings.rs   # Preferences & cache management view
+        └── dock.rs       # macOS-style left dock viewport & organizer drawer
+```
+
+---
+
+## 🚀 Quick Start
+
+### Option 1: Installer (Recommended)
+Download `WallpaperRs-Setup-0.2.6.exe` from the [Releases](https://github.com/Climber848/wallpaper-rs/releases) page and run it. No admin rights required (per-user install, includes desktop/start-menu shortcuts and clean uninstaller).
+
+### Option 2: Build from Source
+
+**Prerequisites**
+- Windows 10 / 11 (x64)
+- [Rust](https://rustup.rs/) toolchain (`x86_64-pc-windows-gnu` with MinGW-w64/`windres`, or `x86_64-pc-windows-msvc` with VS Build Tools)
+- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) to build the installer
+
+```powershell
+git clone https://github.com/Climber848/wallpaper-rs.git
+cd wallpaper-rs
+
+# Run tests
 cargo test --release
 
-# 使用 Inno Setup 6 生成安装包
+# Build optimized release binary (~20 MB, stripped + thin LTO)
+cargo build --release
+
+# Optional: build Windows installer (~7.7 MB)
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer.iss
 ```
 
-## 数据目录
-运行时配置与缓存存放于 `%APPDATA%\wallpaper-rs\`（`config.json`、`thumbs/`、`wallpapers/`、`downloads/`、`plaza_thumbs/`、`dock_icons/`、`icons_hidden.flag`、`crash.log`）。
+---
+
+## 💡 Engineering Highlights
+
+| Challenge | Solution |
+| :--- | :--- |
+| **Win11 24H2/25H2/26H2 `WorkerW` change** | Supports both legacy top-level sibling `WorkerW` and new `Progman` child `WorkerW` hierarchies. |
+| **Error `4` (`0x80070578`) switching static → video** | `SPI_SETDESKWALLPAPER` rebuilds `WorkerW` and invalidates child HWNDs. `player.rs` destroys the host window on `StopVideo` and validates `IsWindow` + `WorkerW` on every play/watchdog tick. |
+| **Unicode / bracket filenames in `IMFMediaEngine`** | Preserves raw Unicode characters in `file:///` URIs while escaping only URI delimiters (`%`, `#`, `?`, space). |
+| **Auto-hide dock hover flicker** | Uses global Win32 `GetCursorPos` + asymmetric hysteresis hit-zones (covering the `8px` edge gap) + `280ms` leave debounce. |
+| **Blank desktop after force-kill** | Spawns a lightweight `wallpaper-rs.exe --watchdog <pid>` using kernel `WaitForSingleObject(INFINITE)` (0% CPU) to restore native desktop icons on any exit. |
+
+---
+
+## 📂 Data & Cache Directory
+
+All user data is stored locally under `%APPDATA%\wallpaper-rs\`:
+
+| Path | Description |
+| :--- | :--- |
+| `config.json` | Library index, pinned dock items, and user settings |
+| `thumbs/` | Local wallpaper thumbnails (`720px` max side) |
+| `wallpapers/` | Transcoded static wallpaper cache (e.g., WebP → PNG) |
+| `downloads/` | Full-resolution wallpapers downloaded from Plaza |
+| `plaza_thumbs/` | Online preview cache (auto-pruned at `100 MB`) |
+| `dock_icons/` | Cached transparent `96×96` shell icons for Left Dock |
+| `icons_hidden.flag` | Safety flag used by watchdog recovery |
+| `crash.log` | Generated only if an unexpected panic occurs |
+
+---
+
+## ❓ FAQ
+
+- **Why does an AV1 or HEVC `.mp4` fail to decode on a fresh Windows PC?**  
+  Media Foundation relies on system codecs. Install the official *AV1 Video Extension* or *HEVC Video Extensions* from the Microsoft Store, or use H.264 `.mp4` videos.
+- **How do I restore native desktop icons if I ever hide them?**  
+  Toggle them from the Dock eye icon, the system tray right-click menu, or **Settings → Startup & Automation**. Exiting or force-killing the app also restores them automatically.
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
