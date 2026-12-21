@@ -9,6 +9,7 @@ mod config;
 mod desktop;
 mod dock;
 mod library;
+mod platform;
 mod player;
 mod plaza;
 mod tray;

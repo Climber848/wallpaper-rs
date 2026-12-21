@@ -6,7 +6,8 @@
 
 **A lightweight, native Rust 4K live wallpaper engine & macOS-style desktop icon dock for Windows 11.**
 
-Zero Electron. Zero Chromium. Zero FFmpeg/mpv. Just a **~7.7 MB** native installer.
+> **Project Manifesto:** **Geek Spirit · Fastest · Most Stable · Best to Use.**  
+> Zero Electron. Zero Chromium. Zero FFmpeg/mpv. Just a **~7.7 MB** native installer.
 
 <p>
   <a href="README.md"><strong>English</strong></a> ·
@@ -14,7 +15,7 @@ Zero Electron. Zero Chromium. Zero FFmpeg/mpv. Just a **~7.7 MB** native install
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.2.6-40A9FF?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-0.2.7-40A9FF?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
   <img src="https://img.shields.io/badge/Installer-~7.7%20MB-2ECC71?style=flat-square" alt="Installer Size" />
@@ -100,6 +101,8 @@ wallpaper-rs/
     ├── player.rs         # Media Foundation engine, generation isolation, watchdog
     ├── plaza.rs          # WinHTTP HTTP/2 client, Bing/Wallhaven API, LRU disk cache
     ├── library.rs        # Recursive media scan, 720px thumbs, WebP->PNG cache
+    ├── platform/         # Cross-platform trait reservation (macOS / Linux ready)
+    │   └── mod.rs        # DesktopBackend, WallpaperBackend, DockBackend traits
     ├── dock.rs           # Desktop scan, icon extraction, icon toggle, exit watchdog
     ├── tray.rs           # Native Win32 system tray icon & context menu
     └── ui/
@@ -117,7 +120,12 @@ wallpaper-rs/
 ## 🚀 Quick Start
 
 ### Option 1: Installer (Recommended)
-Download `WallpaperRs-Setup-0.2.6.exe` from the [Releases](https://github.com/Climber848/wallpaper-rs/releases) page and run it. No admin rights required (per-user install, includes desktop/start-menu shortcuts and clean uninstaller).
+Download `WallpaperRs-Setup-0.2.7.exe` from the [Releases](https://github.com/Climber848/wallpaper-rs/releases) page and run it. No admin rights required (per-user install, includes desktop/start-menu shortcuts and clean uninstaller).
+
+| App | Full Offline Installer Size | Runtime Model |
+| :--- | :--- | :--- |
+| **AuraPaper (`wallpaper-rs`)** | **~7.7 MB** | Pure Rust + OS Media Foundation + WinHTTP |
+| Lively Wallpaper (full offline setup) | ~200 – 315 MB | .NET + WebView2/CEF + mpv/VLC assets |
 
 ### Option 2: Build from Source
 

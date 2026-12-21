@@ -6,7 +6,8 @@
 
 **轻量、纯 Rust 原生的 Windows 11 4K 动态壁纸引擎与 macOS 风格桌面图标整理 Dock。**
 
-零 Electron · 零 Chromium · 零 FFmpeg/mpv · 安装包仅 **~7.7 MB**。
+> **项目宗旨：** **极客精神 · 最快 · 最稳 · 最好用。**  
+> 零 Electron · 零 Chromium · 零 FFmpeg/mpv · 安装包仅 **~7.7 MB**。
 
 <p>
   <a href="README.md">English</a> ·
@@ -14,7 +15,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.2.6-40A9FF?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-0.2.7-40A9FF?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
   <img src="https://img.shields.io/badge/Installer-~7.7%20MB-2ECC71?style=flat-square" alt="Installer Size" />
@@ -99,6 +100,8 @@ wallpaper-rs/
     ├── player.rs         # Media Foundation 播放内核、代际隔离、看门狗自愈
     ├── plaza.rs          # WinHTTP HTTP/2 客户端、Bing/Wallhaven 接口、缓存淘汰
     ├── library.rs        # 本地目录递归扫描、720px 缩略图、WebP 转码
+    ├── platform/         # 跨平台抽象预留层（后续可接入 macOS / Linux）
+    │   └── mod.rs        # DesktopBackend / WallpaperBackend / DockBackend 契约
     ├── dock.rs           # 桌面扫描、图标提取、显隐控制、退出守护进程
     ├── tray.rs           # 原生 Win32 系统托盘图标与右键菜单
     └── ui/
@@ -116,7 +119,12 @@ wallpaper-rs/
 ## 🚀 快速开始
 
 ### 方式一：直接安装（推荐）
-前往 [Releases](https://github.com/Climber848/wallpaper-rs/releases) 页面下载 `WallpaperRs-Setup-0.2.6.exe` 运行即可，免管理员权限（支持桌面/开始菜单快捷方式与完整卸载）。
+前往 [Releases](https://github.com/Climber848/wallpaper-rs/releases) 页面下载 `WallpaperRs-Setup-0.2.7.exe` 运行即可，免管理员权限（支持桌面/开始菜单快捷方式与完整卸载）。
+
+| 软件 | 完整离线安装包体积 | 运行时方案 |
+| :--- | :--- | :--- |
+| **哲风本地壁纸（`wallpaper-rs`）** | **~7.7 MB** | 纯 Rust + 系统 Media Foundation + WinHTTP |
+| Lively Wallpaper（完整离线包） | ~200 – 315 MB | .NET + WebView2/CEF + mpv/VLC 等组件 |
 
 ### 方式二：从源码编译
 
