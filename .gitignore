@@ -1,0 +1,13 @@
+# Rust 构建产物
+/target/
+
+# 安装包输出
+/dist/
+
+# 临时压缩包与 IDE 文件
+*.zip
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini
