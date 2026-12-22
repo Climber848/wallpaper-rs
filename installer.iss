@@ -1,6 +1,6 @@
 ; 「哲风本地壁纸」Inno Setup 安装脚本
 #define MyAppName "哲风本地壁纸"
-#define MyAppVersion "0.2.7"
+#define MyAppVersion "0.2.8"
 #define MyAppPublisher "AuraPaper Open Source"
 #define MyAppExeName "wallpaper-rs.exe"
 

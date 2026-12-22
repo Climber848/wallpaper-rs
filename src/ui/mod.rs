@@ -62,6 +62,10 @@ pub(super) const DOCK_ICON_SLOT: f32 = 48.0;
 const DOCK_WATCH_INTERVAL_MS: u64 = 3000;
 /// 左侧 Dock 鼠标离开后的收起防抖延迟（毫秒），避免边缘反复闪烁。
 pub(super) const DOCK_RETRACT_DEBOUNCE_MS: u64 = 280;
+/// 左侧 Dock 展开/收起切换后的保护宽限期（毫秒），避免刚点击切换按钮就因尺寸变化误收起。
+pub(super) const DOCK_TRANSITION_GRACE_MS: u64 = 650;
+/// 左侧 Dock 展开抽屉时的目标最小高度（逻辑像素）。
+pub(super) const DOCK_EXPANDED_MIN_H: f32 = 620.0;
 /// 在线广场缩略图最大并发下载数（避免瞬时突发连接触发 Wallhaven CDN 限流/丢包）。
 pub(super) const MAX_CONCURRENT_THUMB_DOWNLOADS: usize = 4;
 
@@ -148,6 +152,8 @@ pub struct WallpaperApp {
     dock_textures: HashMap<String, TextureHandle>,
     dock_icon_failed: HashSet<String>,
     dock_expanded: bool,
+    dock_search_focus_pending: bool,
+    dock_search_focused: bool,
     dock_filter: DockFilter,
     dock_search: String,
     dock_tx: Sender<(String, Option<PathBuf>)>,
@@ -158,6 +164,10 @@ pub struct WallpaperApp {
     overlays_auto_hidden: bool,
     dock_edge_hovered: bool,
     dock_leave_at: Option<Instant>,
+    dock_transition_until: Option<Instant>,
+    dock_reveal_anim: f32,
+    dock_expand_anim: f32,
+    dock_anim_last_frame: Option<Instant>,
     last_dock_bounds: Option<(f32, f32, f32, f32)>,
 
     // 定时任务计时器
@@ -218,6 +228,8 @@ impl WallpaperApp {
             dock_textures: HashMap::new(),
             dock_icon_failed: HashSet::new(),
             dock_expanded: false,
+            dock_search_focus_pending: false,
+            dock_search_focused: false,
             dock_filter: DockFilter::All,
             dock_search: String::new(),
             dock_tx,
@@ -228,6 +240,10 @@ impl WallpaperApp {
             overlays_auto_hidden: false,
             dock_edge_hovered: false,
             dock_leave_at: None,
+            dock_transition_until: None,
+            dock_reveal_anim: 0.0,
+            dock_expand_anim: 0.0,
+            dock_anim_last_frame: None,
             last_dock_bounds: None,
             last_fullscreen_check: Instant::now(),
             last_rotate_at: Instant::now(),
@@ -977,10 +993,17 @@ impl eframe::App for WallpaperApp {
             self.render_left_dock(&ctx);
         }
 
-        // 若当前隐藏在托盘中，降低轮询频率以节省资源。
+        // 若当前隐藏在托盘中，按 Dock 是否活跃/动画中动态调整帧率：
+        // 动画或展开交互中保持 60fps 丝滑，静止隐藏时降至极低轮询省电。
         if self.hidden_to_tray {
-            let sleep_ms = if self.config.settings.show_left_dock {
-                60
+            let dock_animating = self.config.settings.show_left_dock
+                && (self.dock_edge_hovered
+                    || self.dock_reveal_anim > 0.005
+                    || self.dock_expand_anim > 0.005);
+            let sleep_ms = if dock_animating {
+                16
+            } else if self.config.settings.show_left_dock {
+                45
             } else {
                 500
             };
